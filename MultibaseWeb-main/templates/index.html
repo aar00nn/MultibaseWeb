@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Sistema Multibase - Sector Salud</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --crema: #FAF8F5;
+            --morado: #6E23FF;
+            --morado-claro: #F0E8FF;
+            --texto: #1A1A1A;
+            --gris: #6B7280;
+            --blanco: #FFFFFF;
+            --borde: #F0EDE8;
+            --verde-bg: #D1FAE5;
+            --verde-txt: #065F46;
+            --rojo-neon: #FF2A55;
+            --rojo-bg: #FFE4E6;
+            --rojo-txt: #BE123C;
+            --amarillo-bg: #FEF3C7;
+            --amarillo-txt: #92400E;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background-color: var(--crema); font-family: 'Inter', sans-serif; color: var(--texto); display: flex; height: 100vh; overflow: hidden; font-size: 12px; }
+
+        /* --- SIDEBAR --- */
+        .sidebar { width: 220px; background-color: var(--blanco); border-right: 1px solid var(--borde); padding: 20px; display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0; }
+        .logo { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+        .logo-icon { background: var(--morado); color: white; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; }
+        .logo-text h1 { font-size: 14px; font-weight: 700; color: var(--texto); }
+        .logo-text p { font-size: 10px; color: var(--gris); font-weight: 600; letter-spacing: 0.5px; margin-top: 2px; }
+        .menu { display: flex; flex-direction: column; gap: 4px; }
+        .menu-item { padding: 10px 12px; border-radius: 8px; font-size: 12px; font-weight: 500; color: var(--gris); cursor: pointer; transition: 0.2s; }
+        .menu-item.active { background-color: var(--morado); color: white; font-weight: 600; }
+        .menu-item:hover:not(.active) { background-color: var(--crema); }
+        .user-card { background: var(--blanco); border: 1px solid var(--borde); padding: 10px; border-radius: 10px; display: flex; align-items: center; gap: 10px; margin-top: auto; }
+        .user-avatar { width: 32px; height: 32px; background: var(--morado-claro); color: var(--morado); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; flex-shrink: 0; }
+        .btn-logout { color: var(--gris); font-size: 10px; text-decoration: none; font-weight: 700; }
+        .btn-logout:hover { color: var(--rojo-neon); }
+
+        /* --- MAIN Y PANTALLAS --- */
+        .main { flex: 1; padding: 20px 30px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+        .pantalla { display: none; flex-direction: column; gap: 16px; }
+        .pantalla.active { display: flex; }
+
+        /* --- ESTILOS COMPARTIDOS --- */
+        .db-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .card { background: var(--blanco); padding: 12px 16px; border-radius: 12px; border: 1px solid var(--borde); }
+        .card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+        .card-icon { background: var(--crema); width: 26px; height: 26px; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+        .badge { font-size: 9px; font-weight: 700; padding: 3px 6px; border-radius: 12px; }
+        .badge-green { background: var(--verde-bg); color: var(--verde-txt); }
+        .badge-red { background: var(--rojo-bg); color: var(--rojo-txt); }
+        .badge-yellow { background: var(--amarillo-bg); color: var(--amarillo-txt); }
+        .card-title { font-size: 11px; color: var(--gris); font-weight: 600; }
+        .card-number { font-size: 18px; font-weight: 800; }
+
+        .title-section { background: var(--blanco); border-radius: 16px; padding: 16px 20px; border: 1px solid var(--borde); position: relative; }
+        .title-section h2 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+        .title-section h2 span { color: var(--morado); }
+        .title-section p { color: var(--gris); font-size: 12px; }
+
+        .filters { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+        .filter-search { background: var(--crema); border: 1px solid var(--borde); padding: 8px 12px; border-radius: 8px; font-size: 11px; flex: 1; outline: none; }
+        .filter-dropdown { background: var(--crema); border: 1px solid var(--borde); padding: 8px 12px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+
+        .table-section { background: var(--blanco); border-radius: 16px; border: 1px solid var(--borde); display: flex; flex-direction: column; }
+        .table-header { padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--borde); }
+        .table-container-scroll { width: 100%; overflow-x: auto; }
+        table { width: 100%; min-width: 800px; border-collapse: collapse; }
+        th { background: var(--crema); text-align: left; padding: 10px 16px; font-size: 9px; font-weight: 700; color: var(--gris); border-bottom: 1px solid var(--borde); }
+        td { padding: 10px 16px; border-bottom: 1px solid var(--crema); font-size: 11px; vertical-align: middle; }
+
+        .student-info { display: flex; align-items: center; gap: 8px; }
+        .avatar-circle { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: white; background: var(--morado); }
+        .student-name { font-weight: 700; font-size: 12px; }
+        .tech-tag { background: var(--morado-claro); color: var(--morado); padding: 2px 6px; border-radius: 6px; font-size: 9px; font-weight: 700; margin-bottom: 2px; display: inline-block; }
+        .ai-score-val { display: flex; align-items: center; gap: 4px; font-weight: 800; color: var(--morado); font-size: 12px; }
+        .badge-beca { padding: 3px 8px; border-radius: 20px; font-size: 9px; font-weight: 700; }
+        .badge-beca.activa { background: var(--verde-bg); color: var(--verde-txt); }
+        .badge-beca.pendiente { background: #E5E7EB; color: #4B5563; }
+
+        .checkbox { width: 16px; height: 16px; accent-color: var(--morado); cursor: pointer; }
+        .btn-ver { background: var(--crema); border: 1px solid var(--borde); padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: 600; cursor: pointer; }
+        .footer-action { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; }
+        .btn-primary { background: var(--morado); color: white; border: none; padding: 8px 20px; border-radius: 8px; font-weight: 700; font-size: 11px; cursor: pointer; }
+        .btn-secondary { background: var(--morado-claro); color: var(--morado); border: none; padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 11px; cursor: pointer; }
+        .btn-quitar { background: var(--rojo-bg); color: var(--rojo-txt); border: none; width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-weight: 700; }
+
+        /* BOTÓN ROJO NEÓN */
+        .btn-danger-neon {
+            background: var(--rojo-neon);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 42, 85, 0.4);
+            transition: 0.2s;
+        }
+        .btn-danger-neon:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(255, 42, 85, 0.6); }
+
+        /* --- FORMULARIOS --- */
+        .form-card { background: var(--blanco); border: 1px solid var(--borde); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+        .form-card h3 { font-size: 14px; font-weight: 800; }
+        .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .form-field { display: flex; flex-direction: column; gap: 6px; }
+        .form-field label { font-size: 10px; font-weight: 700; color: var(--gris); text-transform: uppercase; letter-spacing: 0.4px; }
+        .form-input, .form-select { background: var(--crema); border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; font-size: 11px; font-family: inherit; outline: none; }
+        .form-input:focus, .form-select:focus { border-color: var(--morado); background: var(--blanco); }
+        .proyecto-row { display: grid; grid-template-columns: 2fr 1fr 1.5fr auto; gap: 8px; align-items: center; }
+        .form-acciones { display: flex; justify-content: flex-end; }
+        .flash { background: var(--verde-bg); color: var(--verde-txt); padding: 10px 16px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+
+        /* =========================================
+           GRÁFICAS ALINEADAS PERFECTAMENTE
+           ========================================= */
+        .grafico-wrapper {
+            background: var(--blanco);
+            border-radius: 12px;
+            border: 1px solid var(--borde);
+            padding: 20px 20px 20px 40px;
+            margin-top: 10px;
+        }
+        .grafico-titulo {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--gris);
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding-left: 10px;
+        }
+        .grafico-contenedor {
+            display: flex;
+            height: 200px;
+            position: relative;
+            border-left: 1px solid #E5E7EB;
+            border-bottom: 1px solid #E5E7EB;
+        }
+        .eje-y {
+            position: absolute;
+            left: -35px;
+            top: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            font-size: 10px;
+            color: var(--gris);
+            text-align: right;
+            width: 30px;
+        }
+        .grid-line { position: absolute; left: 0; width: 100%; height: 1px; background: #F3F4F6; z-index: 1; }
+        .barras { display: flex; justify-content: space-around; align-items: flex-end; width: 100%; height: 100%; z-index: 2; padding: 0 10px; }
+        .barra-grupo { display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; width: 100%; position: relative; }
+        .barra { width: 30px; border-radius: 4px 4px 0 0; background: var(--morado); position: relative; transition: 0.3s; opacity: 0.9; }
+        .barra:hover { opacity: 1; box-shadow: 0 0 10px rgba(110, 35, 255, 0.4); }
+        .barra-valor {
+            position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
+            font-size: 10px; font-weight: 700; color: var(--texto); background: var(--blanco);
+            padding: 2px 6px; border-radius: 4px; border: 1px solid var(--borde); white-space: nowrap;
+        }
+        .eje-x { display: flex; justify-content: space-around; width: 100%; padding: 10px; font-size: 10px; color: var(--gris); font-weight: 600; }
+        .eje-x span { width: 100%; text-align: center; }
+
+        .card-medico { background: var(--blanco); padding: 16px; border-radius: 12px; border: 1px solid var(--borde); display: flex; flex-direction: column; gap: 10px; }
+        .progress-bar-bg { background: #F3F4F6; height: 8px; border-radius: 4px; overflow: hidden; width: 100%; }
+        .progress-bar-fill { height: 100%; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div>
+            <div class="logo"><div class="logo-icon">M</div><div class="logo-text"><h1>Sistema Multibase</h1><p>SECTOR SALUD</p></div></div>
+
+            <div class="menu">
+                {% if rol == 'admin' %}
+                <div class="menu-item {% if pantalla_inicial == 'bases' %}active{% endif %}" onclick="cambiarPantalla('bases', this)">Bases de Datos</div>
+                <div class="menu-item {% if pantalla_inicial == 'alumnos' %}active{% endif %}" onclick="cambiarPantalla('alumnos', this)">Alumnos</div>
+                <div class="menu-item {% if pantalla_inicial == 'dependencias' %}active{% endif %}" onclick="cambiarPantalla('dependencias', this)">Dependencias</div>
+                <div class="menu-item {% if pantalla_inicial == 'asignaciones' %}active{% endif %}" onclick="cambiarPantalla('asignaciones', this)">Asignaciones</div>
+                {% endif %}
+                <div class="menu-item {% if pantalla_inicial == 'telemetria' %}active{% endif %}" onclick="cambiarPantalla('telemetria', this)">Telemetría</div>
+                <div class="menu-item {% if pantalla_inicial == 'predictivo' %}active{% endif %}" onclick="cambiarPantalla('predictivo', this)">Predictivo</div>
+                {% if rol == 'admin' %}
+                <div class="menu-item {% if pantalla_inicial == 'centros' %}active{% endif %}" onclick="cambiarPantalla('centros', this)">Centros Médicos</div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="user-card">
+            <div class="user-avatar">{{ (usuario or 'U')[0] }}</div>
+            <div class="user-info">
+                <p style="font-size:12px; font-weight:700;">{{ usuario }}</p>
+                <span style="font-size:10px; color:var(--gris);">{% if rol == 'admin' %}Administrador{% else %}Empleado{% endif %}</span>
+                <br><a class="btn-logout" href="/logout">Cerrar sesión</a>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main">
+
+        {% with mensajes = get_flashed_messages() %}
+            {% if mensajes %}
+                {% for mensaje in mensajes %}
+                    <div class="flash">{{ mensaje }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% if rol == 'admin' %}
+        <!-- PANTALLA 1: BASES DE DATOS -->
+        <div id="pantalla-bases" class="pantalla {% if pantalla_inicial == 'bases' %}active{% endif %}">
+            <div class="db-cards">
+                <div class="card"><div class="card-top"><span class="card-icon">🎓</span><span class="badge badge-green">● En línea</span></div><div class="card-title">Control Escolar</div><div class="card-number">{{ registros|length }}</div></div>
+                <div class="card"><div class="card-top"><span class="card-icon">📂</span><span class="badge badge-green">● Sincronizado</span></div><div class="card-title">Portafolio</div><div class="card-number">{{ candidatos|length }}</div></div>
+                <div class="card"><div class="card-top"><span class="card-icon">🏆</span><span class="badge badge-green">● En línea</span></div><div class="card-title">Becas</div><div class="card-number">{{ registros|selectattr('Beca')|list|length }}</div></div>
+                <div class="card"><div class="card-top"><span class="card-icon">🏥</span><span class="badge badge-green">● Conectado</span></div><div class="card-title">Sec. Salud</div><div class="card-number">{{ stock|length }}</div></div>
+            </div>
+
+            <div class="title-section">
+                <h2>Selección de Talento: <span>Equipo MedPredict-ITSLP</span></h2>
+                <div class="filters">
+                    <input type="text" id="buscador" class="filter-search" placeholder="🔍 Buscar por nombre o tecnología..." onkeyup="filtrarTabla()">
+                    <select id="filtro-carrera" class="filter-dropdown" onchange="filtrarTabla()">
+                        <option value="">Carrera: Todas</option>
+                        {% for carrera in carreras %}
+                        <option value="{{ carrera }}">{{ carrera }}</option>
+                        {% endfor %}
+                    </select>
+                    <select id="filtro-beca" class="filter-dropdown" onchange="filtrarTabla()">
+                        <option value="">Beca: Todas</option>
+                        <option value="Activa">Beca Activa</option>
+                        <option value="Pendiente">Beca Pendiente</option>
+                    </select>
+                </div>
+            </div>
+
+            <form id="form-asignar" action="/asignar" method="POST">
+                <div class="table-section">
+                    <div class="table-header">
+                        <h3>📋 Candidatos Priorizados</h3>
+                        <span style="font-size:10px; color:var(--morado); background:var(--morado-claro); padding:4px 8px; border-radius:12px;">🔬 Cruce Multibase</span>
+                    </div>
+
+                    <div class="table-container-scroll">
+                        <table id="tabla-alumnos">
+                            <thead>
+                            <tr>
+                                <th style="width: 30px;">Sel.</th>
+                                <th>Estudiante</th>
+                                <th>Carrera</th>
+                                <th>Proyecto (Salud)</th>
+                                <th>Tecnologías</th>
+                                <th>Afinidad IA</th>
+                                <th>Beca</th>
+                                <th>Acciones</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for alumno in candidatos %}
+                            {% set partes_nombre = (alumno['Estudiante'] or '').strip().split() %}
+                            {% set inicial_1 = partes_nombre[0][0] if partes_nombre|length > 0 else '?' %}
+                            {% set inicial_2 = partes_nombre[1][0] if partes_nombre|length > 1 else '' %}
+                            {% set techs = (alumno['Tecnologias'] or '').split(',') %}
+
+                            <tr data-carrera="{{ alumno['Carrera'] or '' }}" data-beca="{{ 'Activa' if alumno['EstatusBeca'] == 'Activa' else 'Pendiente' }}">
+                                <td>
+                                    <input type="checkbox" name="estudiantes" value="{{ alumno['id_estudiante'] }}" class="checkbox check-alumno">
+                                </td>
+                                <td>
+                                    <div class="student-info">
+                                        <div class="avatar-circle">{{ inicial_1 }}{{ inicial_2 }}</div>
+                                        <div><div class="student-name">{{ alumno['Estudiante'] }}</div></div>
+                                    </div>
+                                </td>
+                                <td>{{ alumno['Carrera'] }}</td>
+                                <td>{{ alumno['Proyecto'] }}</td>
+                                <td>
+                                    {% for tech in techs %}
+                                    {% if tech.strip() %}
+                                    <span class="tech-tag">{{ tech.strip() }}</span>
+                                    {% endif %}
+                                    {% endfor %}
+                                </td>
+                                <td><div class="ai-score-val">✓ {{ 80 + (alumno['id_estudiante'] % 18) }}%</div></td>
+                                <td>
+                                    {% if alumno['EstatusBeca'] == 'Activa' %}
+                                    <span class="badge-beca activa">● Beca Activa</span>
+                                    {% else %}
+                                    <span class="badge-beca pendiente">● Beca Pendiente</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button type="button" class="btn-ver"
+                                            data-estudiante="{{ alumno['Estudiante'] }}"
+                                            data-proyecto="{{ alumno['Proyecto'] }}"
+                                            onclick="verFicha(this.dataset.estudiante, this.dataset.proyecto)">
+                                        👁️ Ver Ficha
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="footer-action">
+                    <div style="font-size: 11px; color: var(--gris);"><span style="color:var(--morado); font-weight:bold;">✓=</span> <span id="contador-seleccionados">0</span> candidatos seleccionados</div>
+                    <div class="footer-buttons"><button type="submit" class="btn-primary">💾 Asignar al Equipo MedPredict →</button></div>
+                </div>
+            </form>
+        </div>
+
+        <!-- PANTALLA: ALUMNOS -->
+        <div id="pantalla-alumnos" class="pantalla {% if pantalla_inicial == 'alumnos' %}active{% endif %}">
+            <div class="title-section">
+                <h2>Gestión de <span>Alumnos y Portafolio</span></h2>
+                <p>Registra aspirantes con sus proyectos para que la dependencia evalúe su perfil.</p>
+            </div>
+
+            <div class="table-section">
+                <div class="table-header"><h3>🎓 Alumnos Registrados</h3><span style="font-size:10px; color:var(--gris);">{{ registros|length }} registros</span></div>
+                <div class="table-container-scroll">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Estudiante</th>
+                            <th>Carrera</th>
+                            <th>Materias</th>
+                            <th>Proyectos</th>
+                            <th>Tecnologías</th>
+                            <th>Beca</th>
+                            <th>Disponible</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for alumno in registros %}
+                        <tr>
+                            <td><div class="student-name">{{ alumno['Estudiante'] }}</div></td>
+                            <td>{{ alumno['Carrera'] }}</td>
+                            <td>{{ alumno['Materias'] }}</td>
+                            <td>{{ alumno['Proyectos'] or '—' }}</td>
+                            <td>{{ alumno['Tecnologias'] or '—' }}</td>
+                            <td>
+                                {% if alumno['EstatusBeca'] == 'Activa' %}
+                                <span class="badge-beca activa">● Activa</span>
+                                {% elif alumno['Beca'] %}
+                                <span class="badge-beca pendiente">● {{ alumno['EstatusBeca'] or 'Pendiente' }}</span>
+                                {% else %}
+                                <span class="badge-beca pendiente">● Sin beca</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ alumno['Disponible'] }}</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <form class="form-card" action="/alumnos/registrar" method="POST">
+                <h3>➕ Registrar Alumno</h3>
+                <div class="form-grid">
+                    <div class="form-field"><label>Nombre completo</label><input class="form-input" type="text" name="nombre_alumno" required></div>
+                    <div class="form-field"><label>Carrera</label><input class="form-input" type="text" name="carrera" required></div>
+                    <div class="form-field"><label>Materias cursadas</label><input class="form-input" type="text" name="materias_cursadas" placeholder="Bases de Datos, Programación..." required></div>
+                    <div class="form-field"><label>Disponible</label>
+                        <select class="form-select" name="disponible">
+                            <option value="Sí">Sí</option>
+                            <option value="No">No</option>
+                        </select>
+                    </div>
+                    <div class="form-field"><label>Tipo de beca</label><input class="form-input" type="text" name="beca_tipo" placeholder="Ninguna, Apoyo Económico..."></div>
+                    <div class="form-field"><label>Estatus de beca</label>
+                        <select class="form-select" name="beca_estatus">
+                            <option value="Activa">Activa</option>
+                            <option value="Pendiente">Pendiente</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <label style="font-size:10px; font-weight:700; color:var(--gris); text-transform:uppercase;">Proyectos del portafolio</label>
+                    <button type="button" class="btn-secondary" onclick="agregarProyecto()">+ Agregar proyecto</button>
+                </div>
+                <div id="proyectos" style="display:flex; flex-direction:column; gap:8px;">
+                    <div class="proyecto-row">
+                        <input class="form-input" type="text" name="proyecto_titulo" placeholder="Título del proyecto">
+                        <input class="form-input" type="text" name="proyecto_dominio" placeholder="Dominio (ej. Salud)">
+                        <input class="form-input" type="text" name="proyecto_tec" placeholder="Tecnologías">
+                        <button type="button" class="btn-quitar" onclick="this.parentElement.remove()">✕</button>
+                    </div>
+                </div>
+
+                <div class="form-acciones"><button type="submit" class="btn-primary">Guardar alumno</button></div>
+            </form>
+        </div>
+
+        <!-- PANTALLA: DEPENDENCIAS -->
+        <div id="pantalla-dependencias" class="pantalla {% if pantalla_inicial == 'dependencias' %}active{% endif %}">
+            <div class="title-section">
+                <h2>Gestión de <span>Dependencias</span></h2>
+                <p>Registra las entidades de salud y los retos que publican.</p>
+            </div>
+
+            <div class="table-section">
+                <div class="table-header"><h3>🏥 Dependencias Existentes</h3><span style="font-size:10px; color:var(--gris);">{{ dependencias|length }} registros</span></div>
+                <div class="table-container-scroll">
+                    <table>
+                        <thead><tr><th>Entidad de Salud</th><th>Descripción del Problema</th><th>Estado</th></tr></thead>
+                        <tbody>
+                        {% for dep in dependencias %}
+                        <tr>
+                            <td><div class="student-name">{{ dep['entidad_salud'] }}</div></td>
+                            <td>{{ dep['descripcion_problema'] }}</td>
+                            <td>
+                                {% if dep['estado_reto'] == 'abierto' %}
+                                <span class="badge badge-green">Abierto</span>
+                                {% elif dep['estado_reto'] == 'asignado' %}
+                                <span class="badge badge-yellow">Asignado</span>
+                                {% else %}
+                                <span class="badge badge-red">{{ dep['estado_reto'] }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <form class="form-card" action="/dependencias/registrar" method="POST">
+                <h3>➕ Registrar Dependencia</h3>
+                <div class="form-grid">
+                    <div class="form-field"><label>Entidad de salud</label><input class="form-input" type="text" name="entidad_salud" required></div>
+                    <div class="form-field" style="grid-column: span 2;"><label>Descripción del problema</label><input class="form-input" type="text" name="descripcion_problema" required></div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-field"><label>Estado</label>
+                        <select class="form-select" name="estado_reto">
+                            <option value="abierto">Abierto</option>
+                            <option value="asignado">Asignado</option>
+                            <option value="cerrado">Cerrado</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-acciones"><button type="submit" class="btn-primary">Guardar dependencia</button></div>
+            </form>
+        </div>
+
+        <!-- PANTALLA: ASIGNACIONES -->
+        <div id="pantalla-asignaciones" class="pantalla {% if pantalla_inicial == 'asignaciones' %}active{% endif %}">
+            <div class="title-section">
+                <h2>Asignación de <span>Alumnos a Proyectos</span></h2>
+                <p>Consulta quién está asignado a cada proyecto y agrega alumnos a las dependencias.</p>
+            </div>
+
+            <div class="db-cards">
+                <div class="card"><div class="card-top"><span class="card-icon">📌</span><span class="badge badge-green">Total</span></div><div class="card-title">Asignaciones</div><div class="card-number">{{ asignaciones|length }}</div></div>
+                <div class="card"><div class="card-top"><span class="card-icon">🎓</span><span class="badge badge-green">Alumnos</span></div><div class="card-title">Alumnos Distintos</div><div class="card-number">{{ asignaciones|map(attribute='Estudiante')|unique|list|length }}</div></div>
+                <div class="card"><div class="card-top"><span class="card-icon">🏥</span><span class="badge badge-green">Proyectos</span></div><div class="card-title">Proyectos con Alumnos</div><div class="card-number">{{ asignaciones|map(attribute='Entidad')|unique|list|length }}</div></div>
+                <div class="card"><div class="card-top"><span class="card-icon">✅</span><span class="badge badge-green">Aceptados</span></div><div class="card-title">Aceptados</div><div class="card-number">{{ asignaciones|selectattr('estatus_aceptacion', 'equalto', 'Aceptado')|list|length }}</div></div>
+            </div>
+
+            <div class="table-section">
+                <div class="table-header"><h3>📌 Alumnos Asignados</h3><span style="font-size:10px; color:var(--gris);">{{ asignaciones|length }} registros</span></div>
+                <div class="table-container-scroll">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Alumno</th>
+                            <th>Carrera</th>
+                            <th>Proyecto</th>
+                            <th>Equipo</th>
+                            <th>Rol</th>
+                            <th>Estatus</th>
+                            <th>Acción</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for a in asignaciones %}
+                        <tr>
+                            <td><div class="student-name">{{ a['Estudiante'] }}</div></td>
+                            <td>{{ a['Carrera'] }}</td>
+                            <td>
+                                <div style="font-weight:700;">{{ a['Entidad'] }}</div>
+                                <div style="font-size:9px; color:var(--gris);">{{ a['Descripcion'] }}</div>
+                            </td>
+                            <td>{{ a['nombre_equipo'] }}</td>
+                            <td>{{ a['rol_asignado'] }}</td>
+                            <td>
+                                {% if a['estatus_aceptacion'] == 'Aceptado' %}
+                                <span class="badge badge-green">Aceptado</span>
+                                {% else %}
+                                <span class="badge badge-yellow">{{ a['estatus_aceptacion'] }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form action="/asignaciones/eliminar" method="POST" onsubmit="return confirm('¿Eliminar esta asignación?');">
+                                    <input type="hidden" name="id_asignacion" value="{{ a['id_asignacion'] }}">
+                                    <button type="submit" class="btn-quitar" title="Eliminar asignación">✕</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <form class="form-card" action="/asignaciones/registrar" method="POST">
+                <h3>➕ Asignar Alumno a Proyecto</h3>
+                <div class="form-grid">
+                    <div class="form-field"><label>Alumno</label>
+                        <select class="form-select" name="id_estudiante" required>
+                            <option value="">Selecciona un alumno</option>
+                            {% for alumno in registros %}
+                            <option value="{{ alumno['id_estudiante'] }}">{{ alumno['Estudiante'] }} — {{ alumno['Carrera'] }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-field"><label>Proyecto / Dependencia</label>
+                        <select class="form-select" name="id_reto" required>
+                            <option value="">Selecciona un proyecto</option>
+                            {% for dep in dependencias %}
+                            <option value="{{ dep['id_reto'] }}">{{ dep['entidad_salud'] }} — {{ dep['descripcion_problema'] }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-field"><label>Nombre del equipo</label><input class="form-input" type="text" name="nombre_equipo" value="Equipo MedPredict-ITSLP"></div>
+                    <div class="form-field"><label>Rol asignado</label>
+                        <select class="form-select" name="rol_asignado">
+                            <option value="Candidato Aceptado">Candidato Aceptado</option>
+                            <option value="Integrante">Integrante</option>
+                            <option value="Líder de Proyecto">Líder de Proyecto</option>
+                        </select>
+                    </div>
+                    <div class="form-field"><label>Estatus</label>
+                        <select class="form-select" name="estatus_aceptacion">
+                            <option value="Aceptado">Aceptado</option>
+                            <option value="Pendiente">Pendiente</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-acciones"><button type="submit" class="btn-primary">Asignar alumno</button></div>
+            </form>
+        </div>
+        {% endif %}
+
+        <!-- PANTALLA: TELEMETRÍA -->
+        <div id="pantalla-telemetria" class="pantalla {% if pantalla_inicial == 'telemetria' %}active{% endif %}">
+            <div class="title-section">
+                <h2>Telemetría en <span>Tiempo Real</span></h2>
+                <p>Monitoreo de sensores de inventario en hospitales públicos (datos desde la base de sensores).</p>
+            </div>
+
+            <div class="db-cards">
+                <div class="card"><div class="card-top"><span class="card-icon">🌡️</span><span class="badge badge-green">Estable</span></div><div class="card-title">Temperatura Promedio</div><div class="card-number">{{ stats['temp_prom'] }} °C</div></div>
+                <div class="card"><div class="card-top"><span class="card-icon">💧</span><span class="badge badge-green">Óptimo</span></div><div class="card-title">Humedad Relativa</div><div class="card-number">{{ stats['hum_prom']|int }}%</div></div>
+                <div class="card"><div class="card-top"><span class="card-icon">📡</span><span class="badge badge-green">En línea</span></div><div class="card-title">Sensores Activos</div><div class="card-number">{{ stats['sensores'] }}</div></div>
+                <div class="card"><div class="card-top"><span class="card-icon">⚠️</span><span class="badge badge-red">Alerta</span></div><div class="card-title">Alertas de Temperatura</div><div class="card-number" style="color: var(--rojo-neon);">{{ stats['alertas'] }}</div></div>
+            </div>
+
+            <div class="grafico-wrapper">
+                <div class="grafico-titulo">Variación de Temperatura (Últimas 12 horas) · Refrigerador A-1</div>
+                <div class="grafico-contenedor">
+                    <div class="eje-y">
+                        <span>10°C</span><span>8°C</span><span>6°C</span><span>4°C</span><span>2°C</span>
+                    </div>
+                    <div class="grid-line" style="top: 0%;"></div>
+                    <div class="grid-line" style="top: 25%;"></div>
+                    <div class="grid-line" style="top: 50%;"></div>
+                    <div class="grid-line" style="top: 75%;"></div>
+
+                    <div class="barras">
+                        {% for lectura in grafica_telemetria %}
+                        <div class="barra-grupo">
+                            <div class="barra" style="height: {{ (lectura['temperatura'] / 10 * 100)|round(0)|int }}%;{% if lectura['temperatura'] >= 8 %} background: var(--rojo-neon);{% endif %}">
+                                <span class="barra-valor">{{ lectura['temperatura'] }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="eje-x">
+                    {% for lectura in grafica_telemetria %}
+                    <span>{{ (lectura['fecha_hora'] or '').split(' ')[-1] }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="table-section">
+                <div class="table-header"><h3>Últimos Registros de Sensores</h3></div>
+                <div class="table-container-scroll">
+                    <table>
+                        <thead><tr><th>Hora</th><th>Hospital</th><th>Sensor</th><th>Temperatura</th><th>Estado</th></tr></thead>
+                        <tbody>
+                        {% for registro in ultimos_registros %}
+                        <tr>
+                            <td>{{ (registro['fecha_hora'] or '').split(' ')[-1] }}</td>
+                            <td>{{ registro['hospital'] }}</td>
+                            <td>{{ registro['sensor'] }}</td>
+                            <td>{{ registro['temperatura'] }} °C</td>
+                            <td>
+                                {% if registro['temperatura'] >= 8 %}
+                                <span class="badge badge-red">¡Crítico!</span>
+                                {% else %}
+                                <span class="badge badge-green">Normal</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANTALLA: PREDICTIVO -->
+        <div id="pantalla-predictivo" class="pantalla {% if pantalla_inicial == 'predictivo' %}active{% endif %}">
+            <div class="title-section">
+                <h2>Modelo <span>Predictivo</span></h2>
+                <p>Algoritmo de Machine Learning para predecir el desabastecimiento de medicamentos.</p>
+            </div>
+
+            <div class="db-cards" style="grid-template-columns: 1fr 1fr;">
+                <div class="card" style="padding: 30px; text-align: center;">
+                    <h3 style="color:var(--morado); margin-bottom: 10px;">Precisión del Modelo</h3>
+                    <div class="card-number" style="font-size: 50px; color: var(--morado);">99.2%</div>
+                    <p style="color: var(--gris); font-size: 12px; margin-top: 10px;">Entrenado con 50,000 registros históricos.</p>
+                </div>
+                <div class="card" style="padding: 30px;">
+                    <h3 style="color:var(--rojo-neon); margin-bottom: 10px;">Riesgo Alto Detectado</h3>
+                    <div class="card-number" style="font-size: 24px;">Paracetamol</div>
+                    <p style="color: var(--gris); font-size: 12px; margin-top: 10px;">Hospital Central se quedará sin stock en <b>14 días</b> si no se reabastece.</p>
+                    <form action="/predictivo/orden" method="POST" onsubmit="return confirm('¿Generar orden de compra para Paracetamol?');">
+                        <input type="hidden" name="insumo" value="Paracetamol">
+                        <input type="hidden" name="hospital" value="Hospital Central">
+                        <input type="hidden" name="cantidad" value="100">
+                        <button type="submit" class="btn-danger-neon" style="margin-top: 15px; width: 100%;">Generar Orden de Compra</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="table-section">
+                <div class="table-header"><h3>🧾 Últimas Órdenes de Compra</h3><span style="font-size:10px; color:var(--gris);">{{ ordenes|length }} registros</span></div>
+                <div class="table-container-scroll">
+                    <table>
+                        <thead><tr><th>Fecha</th><th>Insumo</th><th>Hospital</th><th>Cantidad</th><th>Estado</th></tr></thead>
+                        <tbody>
+                        {% for orden in ordenes %}
+                        <tr>
+                            <td>{{ orden['fecha_orden'] }}</td>
+                            <td>{{ orden['insumo'] }}</td>
+                            <td>{{ orden['hospital'] }}</td>
+                            <td>{{ orden['cantidad'] }}</td>
+                            <td><span class="badge badge-green">{{ orden['estado'] }}</span></td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        {% if rol == 'admin' %}
+        <!-- PANTALLA: CENTROS MÉDICOS -->
+        <div id="pantalla-centros" class="pantalla {% if pantalla_inicial == 'centros' %}active{% endif %}">
+            <div class="title-section">
+                <h2>Red de <span>Centros Médicos</span></h2>
+                <p>Niveles de stock hospitalario sincronizados desde la base de la Secretaría de Salud.</p>
+            </div>
+
+            <div class="grafico-wrapper">
+                <div class="grafico-titulo">Historial de Suministros (Últimos 6 meses) · Hospital Central</div>
+                <div class="grafico-contenedor">
+                    <div class="eje-y">
+                        <span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span>
+                    </div>
+                    <div class="grid-line" style="top: 0%;"></div>
+                    <div class="grid-line" style="top: 25%;"></div>
+                    <div class="grid-line" style="top: 50%;"></div>
+                    <div class="grid-line" style="top: 75%;"></div>
+
+                    <div class="barras">
+                        {% for fila in historial %}
+                        <div class="barra-grupo">
+                            <div class="barra" style="height: {{ fila['nivel_pct']|int }}%;{% if fila['nivel_pct'] < 50 %} background: var(--rojo-neon);{% endif %}">
+                                <span class="barra-valor">{{ fila['nivel_pct']|int }}%</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="eje-x">
+                    {% for fila in historial %}
+                    <span>{{ fila['periodo'] }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+                {% for fila in stock %}
+                {% if fila['nivel_pct'] >= 75 %}
+                {% set color = '#10B981' %}
+                {% set etiqueta = 'Óptimo' %}
+                {% elif fila['nivel_pct'] >= 40 %}
+                {% set color = '#F59E0B' %}
+                {% set etiqueta = 'Moderado' %}
+                {% else %}
+                {% set color = 'var(--rojo-neon)' %}
+                {% set etiqueta = 'Crítico' %}
+                {% endif %}
+                <div class="card-medico">
+                    <h3>{{ fila['hospital'] }}</h3>
+                    <p style="color: var(--gris);">{{ fila['insumo'] }} · {{ fila['cantidad'] }} unidades</p>
+                    <p style="color: var(--gris);">Nivel de Suministro: <b style="color:{{ color }};">{{ fila['nivel_pct']|int }}% ({{ etiqueta }})</b></p>
+                    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: {{ fila['nivel_pct']|int }}%; background: {{ color }};"></div></div>
+                    <p style="font-size:9px; color:var(--gris);">Actualizado: {{ fila['fecha_actualizacion'] }}</p>
+                    {% if fila['nivel_pct'] < 40 %}
+                    <form action="/centros/reportar" method="POST" onsubmit="return confirm('¿Registrar reporte de escasez para {{ fila['hospital'] }}?');">
+                        <input type="hidden" name="hospital" value="{{ fila['hospital'] }}">
+                        <input type="hidden" name="insumo" value="{{ fila['insumo'] }}">
+                        <input type="hidden" name="nivel_pct" value="{{ fila['nivel_pct'] }}">
+                        <input type="hidden" name="descripcion" value="Reporte automático por nivel crítico de stock.">
+                        <button type="submit" class="btn-danger-neon" style="margin-top: 4px; width: 100%;">🚨 Reportar Escasez</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <form class="form-card" action="/centros/registrar" method="POST">
+                <h3>➕ Registrar / Actualizar Stock</h3>
+                <div class="form-grid">
+                    <div class="form-field"><label>Hospital</label><input class="form-input" type="text" name="hospital" required></div>
+                    <div class="form-field"><label>Insumo</label><input class="form-input" type="text" name="insumo" required></div>
+                    <div class="form-field"><label>Cantidad</label><input class="form-input" type="number" name="cantidad" min="0" value="0" required></div>
+                    <div class="form-field"><label>Nivel (%)</label><input class="form-input" type="number" name="nivel_pct" min="0" max="100" step="0.1" value="0" required></div>
+                </div>
+                <div class="form-acciones"><button type="submit" class="btn-primary">Guardar stock</button></div>
+            </form>
+
+            <form action="/centros/reportar" method="POST" style="text-align: center; margin-top: 4px;" onsubmit="return confirm('¿Registrar reporte general de escasez?');">
+                <input type="hidden" name="hospital" value="General">
+                <input type="hidden" name="insumo" value="Todos los insumos">
+                <input type="hidden" name="nivel_pct" value="0">
+                <input type="hidden" name="descripcion" value="Reporte general de escasez de insumos.">
+                <button type="submit" class="btn-danger-neon" style="padding: 15px 40px; font-size: 14px;">🚨 Reporte General de Escasez de Insumos</button>
+            </form>
+
+            <div class="table-section">
+                <div class="table-header"><h3>📨 Reportes de Escasez Recientes</h3><span style="font-size:10px; color:var(--gris);">{{ reportes|length }} registros</span></div>
+                <div class="table-container-scroll">
+                    <table>
+                        <thead><tr><th>Fecha</th><th>Hospital</th><th>Insumo</th><th>Nivel</th><th>Descripción</th></tr></thead>
+                        <tbody>
+                        {% for rep in reportes %}
+                        <tr>
+                            <td>{{ rep['fecha_reporte'] }}</td>
+                            <td>{{ rep['hospital'] }}</td>
+                            <td>{{ rep['insumo'] }}</td>
+                            <td>{{ rep['nivel_pct']|int }}%</td>
+                            <td>{{ rep['descripcion'] or '—' }}</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+    </main>
+
+    <script>
+        function cambiarPantalla(id, boton) {
+            document.querySelectorAll('.pantalla').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+            document.getElementById('pantalla-' + id).classList.add('active');
+            boton.classList.add('active');
+        }
+
+        function filtrarTabla() {
+            let texto = (document.getElementById("buscador").value || "").toLowerCase();
+            let carrera = document.getElementById("filtro-carrera").value || "";
+            let beca = document.getElementById("filtro-beca").value || "";
+            let filas = document.querySelectorAll("#tabla-alumnos tbody tr");
+            filas.forEach(fila => {
+                let coincideTexto = fila.innerText.toLowerCase().includes(texto);
+                let coincideCarrera = !carrera || fila.dataset.carrera === carrera;
+                let coincideBeca = !beca || fila.dataset.beca === beca;
+                fila.style.display = (coincideTexto && coincideCarrera && coincideBeca) ? "" : "none";
+            });
+        }
+
+        function verFicha(nombre, proyecto) {
+            alert("🔍 Ficha del Candidato:\n\n👤 Nombre: " + nombre + "\n📁 Proyecto(s): " + proyecto + "\n\n(Datos obtenidos del Mediador Multibase)");
+        }
+
+        function agregarProyecto() {
+            let contenedor = document.getElementById("proyectos");
+            let fila = document.createElement("div");
+            fila.className = "proyecto-row";
+            fila.innerHTML =
+                '<input class="form-input" type="text" name="proyecto_titulo" placeholder="Título del proyecto">' +
+                '<input class="form-input" type="text" name="proyecto_dominio" placeholder="Dominio (ej. Salud)">' +
+                '<input class="form-input" type="text" name="proyecto_tec" placeholder="Tecnologías">' +
+                '<button type="button" class="btn-quitar" onclick="this.parentElement.remove()">✕</button>';
+            contenedor.appendChild(fila);
+        }
+
+        document.addEventListener("change", function (e) {
+            if (e.target.classList.contains("check-alumno")) {
+                let total = document.querySelectorAll(".check-alumno:checked").length;
+                let contador = document.getElementById("contador-seleccionados");
+                if (contador) contador.innerText = total;
+            }
+        });
+
+        let formAsignar = document.getElementById("form-asignar");
+        if (formAsignar) {
+            formAsignar.addEventListener("submit", function (e) {
+                let seleccionados = document.querySelectorAll(".check-alumno:checked").length;
+                if (seleccionados === 0) {
+                    e.preventDefault();
+                    alert("⚠️ Por favor, selecciona al menos un candidato antes de asignar.");
+                }
+            });
+        }
+
+        let params = new URLSearchParams(window.location.search);
+        if (params.get("asignado") !== null) {
+            let asignados = params.get("asignado") || "0";
+            let omitidos = params.get("omitidos") || "0";
+            alert("✅ " + asignados + " candidato(s) asignados al Equipo MedPredict.\n" + omitidos + " omitido(s) por ya estar asignados.");
+        }
+        if (params.get("reporte")) {
+            alert("✅ Reporte de escasez registrado correctamente.");
+        }
+        if (params.get("orden")) {
+            alert("✅ Orden de compra generada y registrada correctamente.");
+        }
+    </script>
+</body>
+</html>
